@@ -1,5 +1,5 @@
 // ネットワーク優先・キャッシュ予備。オフラインでも一度開いた課は使える。
-const CACHE = 'hjm-v7';
+const CACHE = 'hjm-v9';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'data/curriculum.json'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

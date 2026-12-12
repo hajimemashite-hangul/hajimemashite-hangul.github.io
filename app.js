@@ -133,7 +133,7 @@ async function renderHome() {
   $app.innerHTML = `
     ${header()}
     <h1><span class="title-under">はじめまして韓国語${underline}</span></h1>
-    <p class="progress-line">書籍『${esc(c.title)}』の各課と連動しています。公開中 ${open} 単元 ・ 挑戦済み ${done}</p>
+    <p class="progress-line">書籍『${esc(c.title)}』の各課と連動しています。<br>全${open}単元・挑戦済み ${done}</p>
 
     <section class="section">
       <h2>ハングル編</h2>
@@ -148,7 +148,8 @@ async function renderHome() {
           const l = c.lessons[n - 1];
           return unitRow('lesson', l, `第<b>${l.id}</b>`, l.title, l.phrase);
         }).join('')}</ul>`).join('')}
-    </section>`;
+    </section>
+    <p class="book-ref" style="margin-top:32px;font-size:13px"><a class="foot" href="https://hajimemashite-hangul.github.io/support.html">サポート</a><a class="foot" href="https://hajimemashite-hangul.github.io/privacy.html">プライバシーポリシー</a></p>`;
 }
 
 /* ---------- 本の音声（本のイヤホンマークの番号と同じ） ---------- */
