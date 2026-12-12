@@ -109,6 +109,17 @@ rt { font-family: var(--ja); font-size: 12px; font-weight: 500; color: var(--sub
 
 .book-ref { margin-top: 12px; font-size: 12px; color: var(--sub); text-align: center; }
 
+/* 本の音声 */
+.tracks { list-style: none; margin: 0; padding: 4px 16px; }
+.tracks li + li { border-top: 1px solid var(--line-soft); }
+.track { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; min-height: 60px; font-size: 15px; }
+.track .no { font-weight: 700; color: var(--blue); }
+.tracks .items { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 0 12px 56px; }
+.tracks .items .toggle { min-width: 44px; min-height: 44px; border-radius: 22px; font-size: 16px; }
+.toggle[aria-busy="true"] { background: var(--blue); color: #fff; }
+.to-audio { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0 0 20px; border: 1.5px solid var(--blue); border-radius: 8px; background: var(--card); font-size: 15px; font-weight: 700; text-decoration: none; }
+.to-audio:hover { background: var(--blue-soft); }
+
 /* quiz */
 .bar { height: 4px; background: var(--line-soft); border-radius: 2px; overflow: hidden; margin-bottom: 24px; }
 .bar i { display: block; height: 100%; background: var(--blue); transition: width 300ms var(--ease); }
