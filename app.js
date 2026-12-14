@@ -28,11 +28,15 @@ const saveProgress = (id, score, total) => {
   store(PROGRESS_KEY, p);
 };
 
-/* ---------- 音声（TTS） ---------- */
+/* ---------- 音声（収録音声。ないものは端末の読み上げ） ---------- */
 const tts = {
   voice: null,
+  clips: {},
+  run: 0,
+  player: new Audio(),
   supported: 'speechSynthesis' in window,
   init() {
+    fetch('data/voice.json').then((r) => (r.ok ? r.json() : {})).then((m) => { this.clips = m; }).catch(() => {});
     if (!this.supported) return;
     const pick = () => {
       const voices = speechSynthesis.getVoices();
@@ -41,24 +45,62 @@ const tts = {
     pick();
     speechSynthesis.addEventListener?.('voiceschanged', pick);
   },
-  utter(text) {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR';
-    if (this.voice) u.voice = this.voice;
-    u.rate = state.settings.slow ? 0.6 : 0.9;
-    return u;
+  stop() {
+    this.run++;
+    this.player.pause();
+    if (this.supported) speechSynthesis.cancel();
+  },
+  // 「？」は抑揚が変わるので、句点だけ無視して収録音声を探す
+  clip(text) {
+    const id = this.clips[text.trim().replace(/\.$/, '')];
+    return id && `voice/${id}.m4a`;
+  },
+  // 「가 나 다」「가・카・까」は1つずつ、「한국어 → [한구거]」は左側の語を収録音声で読む
+  parts(text) {
+    const word = text.split('→')[0].replace(/\s*[\[（][^\]）]*[\]）]/g, '').trim();
+    if (this.clip(word)) return [word];
+    const chars = word.split(/[\s・]+/);
+    const single = word.includes('・') || (chars.length > 2 && chars.every((c) => c.length === 1));
+    return single && chars.every((c) => this.clip(c)) ? chars : [text];
+  },
+  say(text, done) {
+    const read = () => {
+      if (!this.supported) return done();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      if (this.voice) u.voice = this.voice;
+      u.rate = state.settings.slow ? 0.6 : 0.9;
+      u.onend = u.onerror = done;
+      this.current = u;
+      speechSynthesis.speak(u);
+    };
+    const src = this.clip(text);
+    if (!src) return read();
+    const a = this.player;
+    const run = this.run;
+    let failed = false;
+    const fallback = () => { if (!failed && run === this.run) { failed = true; read(); } };
+    a.onended = done;
+    a.onerror = fallback;
+    a.src = src;
+    a.defaultPlaybackRate = a.playbackRate = state.settings.slow ? 0.7 : 1;
+    a.preservesPitch = a.webkitPreservesPitch = true;
+    a.play().catch(fallback);
   },
   speak(texts, btn) {
-    if (!this.supported) return;
-    speechSynthesis.cancel();
-    const list = Array.isArray(texts) ? texts : [texts];
+    this.stop();
+    const run = this.run;
+    const list = (Array.isArray(texts) ? texts : [texts]).flatMap((t) => this.parts(t));
     document.querySelectorAll('[aria-busy="true"]').forEach((b) => b.removeAttribute('aria-busy'));
     if (btn) btn.setAttribute('aria-busy', 'true');
-    list.forEach((t, i) => {
-      const u = this.utter(t);
-      if (i === list.length - 1 && btn) u.onend = u.onerror = () => btn.removeAttribute('aria-busy');
-      speechSynthesis.speak(u);
-    });
+    let i = 0;
+    const next = () => {
+      if (run !== this.run) return;
+      // 続けて読むときは、1つずつ聞き取れるように間をあける
+      if (i < list.length) this.say(list[i++], () => setTimeout(next, i < list.length ? 400 : 0));
+      else if (btn) btn.removeAttribute('aria-busy');
+    };
+    next();
   },
 };
 
@@ -405,7 +447,7 @@ async function route() {
     const target = params.get('lesson') ? `#lesson-${params.get('lesson')}-quiz` : `#hangul-${params.get('unit')}-quiz`;
     history.replaceState(null, '', location.pathname + target);
   }
-  if (tts.supported) speechSynthesis.cancel();
+  tts.stop();
   const [kind, id, sub] = location.hash.replace(/^#\/?/, '').split(/[\/-]/);
   try {
     if ((kind === 'lesson' || kind === 'hangul') && id) {
